@@ -8,9 +8,5 @@ The main page shows a 404. Each test lives at its own link:
 
 ## Adding a new test
 
-1. Copy `tests/lessons-1-10.js` to `tests/<new-id>.js` and change `id`, `title`, `short`, `lessons` and `questions`.
-   The correct answer is always the **first** option; choices are shuffled for students.
-   Types: `B` fill in the blank (`___`), `D` definition, `P` Persian meaning, `U` correct usage.
-2. Copy the `lessons-1-10/` folder to `<new-id>/` and in its `index.html` change
-   `../tests/lessons-1-10.js` to `../tests/<new-id>.js`.
-3. The test is now at `/<new-id>/`.
+See [CLAUDE.md](CLAUDE.md) for full step-by-step instructions (written so any Claude chat, even on a phone, can add a test).
+Results are sent through the Cloudflare relay in `relay/`; no tokens are stored in this repo.

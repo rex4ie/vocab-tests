@@ -1,6 +1,5 @@
 /* ---------- Telegram ---------- */
-const BOT_TOKEN = "9250793987:AAEX8GrVUL-TSaSnRv4cFZmYnD3G6fB6kwA";
-const CHAT_ID   = "8645123974";
+const RELAY = "https://vocab-tests-relay.rez4ie-vocab.workers.dev";
 
 /* ---------- Questions (B = fill the blank, D = definition, P = Persian, U = usage) ---------- */
 const L = TEST.lessons;
@@ -113,14 +112,14 @@ function answersTxt(){
   return t;
 }
 async function tg(method,body){
-  const res=await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/${method}`,{method:"POST",body});
+  const res=await fetch(`${RELAY}/${method}`,{method:"POST",body});
   const j=await res.json(); if(!j.ok) throw new Error(j.description||"Telegram error");
 }
 async function sendTelegram(){
   setStatus("wait","Sending your result to your teacher…");
   try{
-    if(!S.sentMsg){ await tg("sendMessage",new URLSearchParams({chat_id:CHAT_ID,text:report()})); S.sentMsg=true; save(); }
-    const fd=new FormData(); fd.append("chat_id",CHAT_ID);
+    if(!S.sentMsg){ await tg("sendMessage",new URLSearchParams({text:report()})); S.sentMsg=true; save(); }
+    const fd=new FormData();
     fd.append("document",new Blob(["﻿"+answersTxt()],{type:"text/plain"}),`${S.name.replace(/[^\p{L}\p{N} _-]/gu,"").trim()||"student"} - answers.txt`);
     await tg("sendDocument",fd);
     S.sent=true; save(); setStatus("ok","✓ Result sent to your teacher.");
