@@ -5,6 +5,7 @@ Mobile-first multiple-choice vocabulary tests. Results are sent to Telegram (sum
 The main page shows a 404. Each test lives at its own link:
 
 - `/lessons-1-10/` — Lessons 1–10 (60 questions)
+- `/class-vocab-1/` — Class Vocabulary 1 (42 questions)
 
 ## Adding a new test
 

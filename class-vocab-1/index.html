@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f7f1e8">
+<title>Vocabulary Test</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Serif+Display:ital@0;1&family=Vazirmatn:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/app.css">
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="hrow">
+      <div class="title">Vocabulary Test · L1–10</div>
+      <button class="who" id="whoBtn" title="Change name"><div class="avatar" id="av">?</div><span id="whoName">Student</span></button>
+    </div>
+    <div class="prog"><i id="progBar" style="width:0"></i></div>
+    <div class="meta"><span id="qPos">Question 1 / 60</span><span id="answered">0 answered</span></div>
+  </header>
+  <main id="main"></main>
+</div>
+
+<nav class="bar" id="bar"><div class="barin">
+  <button class="btn" id="prev">← Back</button>
+  <button class="btn grid" id="gridBtn" aria-label="All questions">▦</button>
+  <button class="btn primary" id="next">Next →</button>
+</div></nav>
+
+<div class="overlay" id="nameOv"><div class="sheet">
+  <h2 id="nameTitle">Welcome! 👋</h2>
+  <p>Enter your name. Your teacher will receive your result with it.</p>
+  <input type="text" id="nameIn" placeholder="Your full name" maxlength="40" autocomplete="name">
+  <div class="row"><button class="btn" id="nameCancel">Cancel</button><button class="btn primary" id="nameOk">Start</button></div>
+</div></div>
+
+<div class="overlay" id="gridOv"><div class="sheet">
+  <h2>All questions</h2>
+  <div class="legend"><span>🟪 answered</span><span>⬜ not answered</span></div>
+  <div class="nums" id="nums"></div>
+  <div class="row"><button class="btn" id="gridClose">Close</button><button class="btn primary" id="gridFinish">Finish test</button></div>
+</div></div>
+
+<div class="overlay" id="confOv"><div class="sheet">
+  <h2>Submit your test?</h2>
+  <p id="confText"></p>
+  <div class="row"><button class="btn" id="confNo">Keep working</button><button class="btn primary" id="confYes">Submit</button></div>
+</div></div>
+
+<div class="toast" id="toast"></div>
+<script src="../tests/class-vocab-1.js"></script>
+<script src="../assets/app.js"></script>
+</body>
+</html>
