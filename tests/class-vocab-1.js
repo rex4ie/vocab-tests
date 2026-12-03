@@ -3,7 +3,7 @@
 window.TEST = {
   id: "class-vocab-1",
   title: "Class Vocabulary 1",
-  short: "Class Vocab",
+  short: "Class Vocab 1",
   lessons: ["", "Class words & phrases", "Europe & Australia video", "Shopping video"],
   questions: [
 // 1. Class words & phrases

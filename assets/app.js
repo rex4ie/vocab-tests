@@ -147,7 +147,7 @@ function renderResult(){
 
 /* ---------- Boot ---------- */
 document.title="Vocabulary Test · "+TEST.title;
-document.querySelector('.title').textContent="Vocabulary Test · "+(TEST.short||TEST.title);
+document.querySelector('.title').textContent=TEST.short||TEST.title;
 if(!S.name) S.name=localStorage.getItem("vocab-name")||"";
 save(); render();
 if(!S.name) openName(true);

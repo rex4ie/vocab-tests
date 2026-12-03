@@ -3,7 +3,7 @@
 window.TEST = {
   id: "lessons-1-10",
   title: "Lessons 1–10",
-  short: "L1–10",
+  short: "Lessons 1–10",
   lessons: ["","Finance, Banking & Wealth","Business, Commerce & Industry","Law, Crime & Authority","Crime, Justice & Society","Research, Analysis & Science","Observation, Proof & Logic","Communication & Debate","Language & Responses","Mind, Perspective & Belief","Thought, Memory & Intention"],
   questions: [
 // Lesson 1

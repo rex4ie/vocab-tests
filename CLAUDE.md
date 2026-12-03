@@ -34,7 +34,7 @@ Pushing to `main` publishes automatically within about a minute.
 window.TEST = {
   id: "lessons-11-20",            // must equal the file name and folder name
   title: "Lessons 11–20",         // shown in the tab title, Telegram report and answers file
-  short: "L11–20",                // short title for the header (keep under ~10 characters)
+  short: "Lessons 11–20",         // shown in the header (keep under ~14 characters)
   lessons: ["", "Health & Body", "Travel & Transport" /* ... */],
   questions: [
     {l:1, t:"B", q:"She went to the doctor because of a bad ___.", o:["cough","journey","ticket","route"]},
