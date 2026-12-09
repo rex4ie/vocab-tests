@@ -87,7 +87,7 @@ already in use, avoid inserting or reordering questions. Fix wording in place, o
 ## Read-aloud pages
 
 A read-aloud page uses `assets/read.js` instead of `app.js`. Data goes in `tests/<id>.js` as`n`window.READ = {id, title, short, maxSec, sentences:[...]}`; copy `read-aloud-1/index.html` and change its data script line.
-For each sentence the teacher gets a text message with the sentence, then the voice note.
+Students record every sentence (re-recording as often as they like; recordings are kept in IndexedDB across refreshes), then tap one Send all button. For each sentence the teacher gets a text message with the sentence, then the voice note.
 
 
 ## Cache busting
