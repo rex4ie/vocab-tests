@@ -4,8 +4,11 @@ const RELAY = "https://vocab-tests-relay.rez4ie-vocab.workers.dev";
 /* ---------- Questions (B = fill the blank, D = definition, P = Persian, U = usage) ---------- */
 const L = TEST.lessons;
 const QS = TEST.questions;
-const TYPE = {B:"Fill in the blank",D:"Closest definition",P:"Persian meaning",U:"Correct usage"};
+const TYPE = Object.assign({B:"Fill in the blank",D:"Closest definition",P:"Persian meaning",U:"Correct usage",C:"Comprehension"}, TEST.types||{});
+for(const k in TYPE) if(!QS.some(q=>q.t===k)) delete TYPE[k]; // only show types this test uses
+const KIND = TEST.kind||"Vocabulary Test", SEC = TEST.sectionLabel??"Lesson";
 function promptHTML(x){
+  if(x.t==="C") return esc(x.q);
   if(x.t==="B") return esc(x.q).replace("___",'<span class="blank"></span>');
   if(x.t==="D") return `Choose the closest definition of <b>${x.w}</b>.`;
   if(x.t==="P") return `Choose the closest Persian meaning of <b>${x.w}</b>.`;
@@ -37,7 +40,7 @@ function openName(first){
 $("nameOk").onclick=()=>{const v=$("nameIn").value.trim(); if(!v){$("nameIn").focus();return toast("Please enter your name")} S.name=v; save(); setHeaderName(); $("nameOv").classList.remove("on"); render();};
 $("nameIn").onkeydown=e=>{if(e.key==="Enter")$("nameOk").click()};
 $("nameCancel").onclick=()=>$("nameOv").classList.remove("on");
-$("whoBtn").onclick=()=>{ if(S.done) return toast("Test already submitted"); openName(false) };
+$("whoBtn").onclick=()=>{ if(TEST.name) return; if(S.done) return toast("Test already submitted"); openName(false) };
 
 /* ---------- Render question ---------- */
 function render(){
@@ -50,7 +53,7 @@ function render(){
   const letters="ABCD";
   $("main").innerHTML=`<div class="card">
     <span class="tag">${TYPE[x.t]}</span>
-    <div class="lesson">Lesson ${x.l} · ${L[x.l]}</div>
+    <div class="lesson">${SEC?SEC+" "+x.l+" · ":""}${L[x.l]}</div>
     <div class="q">${promptHTML(x)}</div>
     <div class="opts">${S.order[i].map((oi,k)=>`<button class="opt ${S.ans[i]===oi?"sel":""}" data-o="${oi}">
       <span class="k">${letters[k]}</span><span class="${x.t==="P"?"fa":""}">${esc(x.o[oi])}</span></button>`).join("")}</div>
@@ -91,20 +94,20 @@ $("confYes").onclick=()=>{
 
 function report(){
   const r=S.result, pct=Math.round(r.correct/r.total*100);
-  let m=`📝 Vocabulary Test — ${TEST.title}\n👤 Student: ${S.name}\n🏆 Score: ${r.correct}/${r.total} (${pct}%)\n⏱ Time: ${r.mins} min\n📅 ${r.at}\n\nBy type:\n`;
+  let m=`📝 ${KIND} —${TEST.title}\n👤 Student: ${S.name}\n🏆 Score: ${r.correct}/${r.total} (${pct}%)\n⏱ Time: ${r.mins} min\n📅 ${r.at}\n\nBy type:\n`;
   for(const t in TYPE) m+=`• ${TYPE[t]}: ${r.byType[t][0]}/${r.byType[t][1]}\n`;
   m+=`\nBy lesson:\n`;
-  for(const l of Object.keys(r.byLesson)) m+=`• L${l}: ${r.byLesson[l][0]}/${r.byLesson[l][1]}\n`;
+  for(const l of Object.keys(r.byLesson)) m+=`• ${SEC?"L"+l:L[l]}: ${r.byLesson[l][0]}/${r.byLesson[l][1]}\n`;
   const wrong=S.ans.filter(a=>a!==0).length, blank=S.ans.filter(a=>a===null).length;
   m+=`\n✅ Correct: ${r.correct}   ❌ Wrong: ${wrong-blank}   ⏭ Unanswered: ${blank}`;
   return m;
 }
 function answersTxt(){
   const r=S.result, L4="ABCD";
-  let t=`Vocabulary Test - ${TEST.title}\nStudent: ${S.name}\nScore: ${r.correct}/${r.total} (${Math.round(r.correct/r.total*100)}%)\nDate: ${r.at}\n${"=".repeat(50)}\n\n`;
+  let t=`${KIND} -${TEST.title}\nStudent: ${S.name}\nScore: ${r.correct}/${r.total} (${Math.round(r.correct/r.total*100)}%)\nDate: ${r.at}\n${"=".repeat(50)}\n\n`;
   QS.forEach((x,i)=>{
     const a=S.ans[i], ok=a===0;
-    t+=`${i+1}. [${TYPE[x.t]} - Lesson ${x.l}] ${ok?"CORRECT":"WRONG"}\n${plain(x)}\n`;
+    t+=`${i+1}. [${TYPE[x.t]} - ${SEC||"Part"} ${x.l}] ${ok?"CORRECT":"WRONG"}\n${plain(x)}\n`;
     S.order[i].forEach((oi,k)=>{ t+=`   ${L4[k]}) ${x.o[oi]}${oi===0?"   <- correct":""}${oi===a&&!ok?"   <- student":""}\n`; });
     if(a===null) t+=`   (no answer)\n`;
     t+=`\n`;
@@ -138,16 +141,64 @@ function renderResult(){
     <div style="color:var(--muted)">${esc(S.name)} · ${r.correct} of ${r.total} correct · ${r.mins} min</div>
     <div class="stats">${Object.keys(TYPE).map(t=>`<div class="stat"><small>${TYPE[t]}</small><b>${r.byType[t][0]} / ${r.byType[t][1]}</b></div>`).join("")}</div>
     <div class="status" id="status"></div>
-  </div>
+  </div>${TEST.voice?voiceHTML():""}
   <h3 style="margin:22px 4px 4px">Review</h3>
   <div class="review">${QS.map((x,i)=>{const ok=S.ans[i]===0;return `<div class="rv ${ok?"":"x"}"><b>${i+1}.</b> ${promptHTML(x)}
     <div class="a">${ok?`✓ <b class="g ${x.t==="P"?"fa":""}">${esc(x.o[0])}</b>`:`Your answer: <b class="r ${x.t==="P"?"fa":""}">${S.ans[i]===null?"—":esc(x.o[S.ans[i]])}</b><br>Correct: <b class="g ${x.t==="P"?"fa":""}">${esc(x.o[0])}</b>`}</div></div>`}).join("")}</div>`;
   setStatus(S.sent?"ok":"bad", S.sent?"✓ Result sent to your teacher.":"Result not sent yet.", !S.sent);
+  if(TEST.voice) voiceInit();
 }
 
+/* ---------- Voice note (optional final task: TEST.voice = {prompt, maxSec}) ---------- */
+let rec=null, chunks=[], vBlob=null, vTimer=null, vStart=0;
+function voiceHTML(){
+  return `<div class="card" style="margin-top:16px"><span class="tag">Final task</span>
+    <div class="q">🎙️ ${esc(TEST.voice.prompt)}</div>
+    <div style="color:var(--muted);font-size:14px;margin:-4px 0 12px">Up to ${Math.round((TEST.voice.maxSec||180)/60)} minutes. You can listen and record again before sending.</div>
+    <div id="vBody"></div><div class="status" id="vStatus" style="display:none"></div></div>`;
+}
+function voiceInit(){
+  const b=$("vBody"); if(!b) return;
+  if(S.voiceSent){ b.innerHTML=""; return vSet("ok","✓ Voice note sent to your teacher."); }
+  if(rec&&rec.state==="recording"){ b.innerHTML=`<button class="btn primary" id="vStop" style="width:100%">■ Stop · <span id="vT">0:00</span></button>`; $("vStop").onclick=()=>rec.stop(); return; }
+  if(vBlob){
+    b.innerHTML=`<audio controls src="${URL.createObjectURL(vBlob)}" style="width:100%;margin-bottom:10px"></audio>
+      <div style="display:flex;gap:8px"><button class="btn" id="vRedo" style="flex:1">↺ Record again</button><button class="btn primary" id="vSend" style="flex:1">Send ➤</button></div>`;
+    $("vRedo").onclick=()=>{vBlob=null;voiceInit()}; $("vSend").onclick=vSend; return;
+  }
+  b.innerHTML=`<button class="btn primary" id="vRec" style="width:100%">● Start recording</button>`;
+  $("vRec").onclick=vRecord;
+}
+async function vRecord(){
+  let stream;
+  try{ stream=await navigator.mediaDevices.getUserMedia({audio:true}); }
+  catch(e){ return vSet("bad","Couldn't use the microphone. Allow microphone access for this site and try again."); }
+  const type=["audio/ogg;codecs=opus","audio/webm;codecs=opus","audio/mp4"].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t));
+  const opt={audioBitsPerSecond:32000}; if(type) opt.mimeType=type;
+  rec=new MediaRecorder(stream,opt);
+  chunks=[]; rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+  rec.onstop=()=>{ clearInterval(vTimer); stream.getTracks().forEach(t=>t.stop()); vBlob=new Blob(chunks,{type:rec.mimeType}); vSet("",""); voiceInit(); };
+  rec.start(1000); vStart=Date.now(); vSet("",""); voiceInit();
+  const max=TEST.voice.maxSec||180;
+  vTimer=setInterval(()=>{ const s=Math.floor((Date.now()-vStart)/1000); const el=$("vT"); if(el) el.textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`; if(s>=max&&rec.state==="recording") rec.stop(); },250);
+}
+async function vSend(){
+  const ext=/ogg/.test(vBlob.type)?"ogg":/mp4/.test(vBlob.type)?"m4a":"webm";
+  vSet("wait","Sending your voice note…"); $("vSend").disabled=true;
+  try{
+    const fd=new FormData();
+    fd.append("document",vBlob,`${S.name.replace(/[^\p{L}\p{N} _-]/gu,"").trim()||"student"} - ${TEST.id} summary.${ext}`);
+    await tg("sendDocument",fd);
+    S.voiceSent=true; save(); voiceInit();
+  }catch(e){ vSet("bad",`Couldn't send the voice note (${e.message}). Tap Send to try again.`); $("vSend").disabled=false; }
+}
+function vSet(cls,msg){ const el=$("vStatus"); if(!el)return; el.className="status "+cls; el.textContent=msg; el.style.display=msg?"":"none"; }
+
 /* ---------- Boot ---------- */
-document.title="Vocabulary Test · "+TEST.title;
+document.title=KIND+" · "+TEST.title;
+if(TEST.name){ $("whoBtn").title=""; $("whoBtn").style.pointerEvents="none"; }
 document.querySelector('.title').textContent=TEST.short||TEST.title;
+if(TEST.name) S.name=TEST.name;
 if(!S.name) S.name=localStorage.getItem("vocab-name")||"";
 save(); render();
 if(!S.name) openName(true);
