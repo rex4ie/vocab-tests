@@ -150,7 +150,7 @@ function renderResult(){
 }
 
 /* ---------- Voice note (optional final task: TEST.voice = {prompt, maxSec}) ---------- */
-let rec=null, chunks=[], vBlob=null, vTimer=null, vStart=0;
+let rec=null, vParts=[], vSentN=0, vStop=null, vTimer=null, vStart=0;
 function voiceHTML(){
   return `<div class="card" style="margin-top:16px"><span class="tag">Final task</span>
     <div class="q">🎙️ ${esc(TEST.voice.prompt)}</div>
@@ -160,11 +160,11 @@ function voiceHTML(){
 function voiceInit(){
   const b=$("vBody"); if(!b) return;
   if(S.voiceSent){ b.innerHTML=""; return vSet("ok","✓ Voice note sent to your teacher."); }
-  if(rec&&rec.state==="recording"){ b.innerHTML=`<button class="btn primary" id="vStop" style="width:100%">■ Stop · <span id="vT">0:00</span></button>`; $("vStop").onclick=()=>rec.stop(); return; }
-  if(vBlob){
-    b.innerHTML=`<audio controls src="${URL.createObjectURL(vBlob)}" style="width:100%;margin-bottom:10px"></audio>
+  if(rec){ b.innerHTML=`<button class="btn primary" id="vStop" style="width:100%">■ Stop · <span id="vT">0:00</span></button>`; $("vStop").onclick=()=>vStop&&vStop(); return; }
+  if(vParts.length){
+    b.innerHTML=vParts.map((p,i)=>`${vParts.length>1?`<div style="font-size:13px;color:var(--muted)">Part ${i+1} of ${vParts.length}</div>`:""}<audio controls src="${URL.createObjectURL(p)}" style="width:100%;margin-bottom:10px"></audio>`).join("")+`
       <div style="display:flex;gap:8px"><button class="btn" id="vRedo" style="flex:1">↺ Record again</button><button class="btn primary" id="vSend" style="flex:1">Send ➤</button></div>`;
-    $("vRedo").onclick=()=>{vBlob=null;voiceInit()}; $("vSend").onclick=vSend; return;
+    $("vRedo").onclick=()=>{vParts=[];vSentN=0;voiceInit()}; $("vSend").onclick=vSend; return;
   }
   b.innerHTML=`<button class="btn primary" id="vRec" style="width:100%">● Start recording</button>`;
   $("vRec").onclick=vRecord;
@@ -175,20 +175,38 @@ async function vRecord(){
   catch(e){ return vSet("bad","Couldn't use the microphone. Allow microphone access for this site and try again."); }
   const type=["audio/ogg;codecs=opus","audio/webm;codecs=opus","audio/mp4"].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t));
   const opt={audioBitsPerSecond:32000}; if(type) opt.mimeType=type;
-  rec=new MediaRecorder(stream,opt);
-  chunks=[]; rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
-  rec.onstop=()=>{ clearInterval(vTimer); stream.getTracks().forEach(t=>t.stop()); vBlob=new Blob(chunks,{type:rec.mimeType}); vSet("",""); voiceInit(); };
-  rec.start(1000); vStart=Date.now(); vSet("",""); voiceInit();
+  // The relay accepts up to 1 MB per request, so a long recording is cut into separate, individually playable parts:
+  // when the current part nears the limit, that recorder stops and a new one starts on the same microphone stream.
+  const LIMIT=TEST.voice.partBytes||900000;
+  vParts=[]; vSentN=0;
+  let finishing=false;
+  const startPart=()=>{
+    const r=new MediaRecorder(stream,opt); let ch=[], bytes=0;
+    r.ondataavailable=e=>{ if(!e.data.size) return; ch.push(e.data); bytes+=e.data.size; if(bytes>=LIMIT&&r.state==="recording") r.stop(); };
+    r.onstop=()=>{
+      if(ch.length) vParts.push(new Blob(ch,{type:r.mimeType}));
+      if(!finishing){ startPart(); return; }              // rolled over: keep recording into a new part
+      clearInterval(vTimer); stream.getTracks().forEach(t=>t.stop()); rec=null; vSet("",""); voiceInit();
+    };
+    rec=r; r.start(1000);
+  };
+  const finish=()=>{ finishing=true; if(rec&&rec.state==="recording") rec.stop(); };
+  vStop=finish;
+  startPart(); vStart=Date.now(); vSet("",""); voiceInit();
   const max=TEST.voice.maxSec||180;
-  vTimer=setInterval(()=>{ const s=Math.floor((Date.now()-vStart)/1000); const el=$("vT"); if(el) el.textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`; if(s>=max&&rec.state==="recording") rec.stop(); },250);
+  vTimer=setInterval(()=>{ const s=Math.floor((Date.now()-vStart)/1000); const el=$("vT"); if(el) el.textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}${vParts.length?` · part ${vParts.length+1}`:""}`; if(s>=max&&!finishing) finish(); },250);
 }
 async function vSend(){
-  const ext=/ogg/.test(vBlob.type)?"ogg":/mp4/.test(vBlob.type)?"m4a":"webm";
   vSet("wait","Sending your voice note…"); $("vSend").disabled=true;
   try{
-    const fd=new FormData();
-    fd.append("document",vBlob,`${S.name.replace(/[^\p{L}\p{N} _-]/gu,"").trim()||"student"} - ${TEST.id} summary.${ext}`);
-    await tg("sendDocument",fd);
+    const base=`${S.name.replace(/[^\p{L}\p{N} _-]/gu,"").trim()||"student"} - ${TEST.id} summary`;
+    for(; vSentN<vParts.length; vSentN++){   // resumes from the first unsent part on retry
+      const p=vParts[vSentN], ext=/ogg/.test(p.type)?"ogg":/mp4/.test(p.type)?"m4a":"webm";
+      if(vParts.length>1) vSet("wait",`Sending part ${vSentN+1} of ${vParts.length}…`);
+      const fd=new FormData();
+      fd.append("document",p,`${base}${vParts.length>1?` (part ${vSentN+1} of ${vParts.length})`:""}.${ext}`);
+      await tg("sendDocument",fd);
+    }
     S.voiceSent=true; save(); voiceInit();
   }catch(e){ vSet("bad",`Couldn't send the voice note (${e.message}). Tap Send to try again.`); $("vSend").disabled=false; }
 }
