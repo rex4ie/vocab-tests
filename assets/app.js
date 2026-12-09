@@ -177,7 +177,7 @@ async function vRecord(){
   const opt={audioBitsPerSecond:32000}; if(type) opt.mimeType=type;
   // The relay accepts up to 1 MB per request, so a long recording is cut into separate, individually playable parts:
   // when the current part nears the limit, that recorder stops and a new one starts on the same microphone stream.
-  const LIMIT=TEST.voice.partBytes||900000;
+  const LIMIT=TEST.voice.partBytes||850000;
   vParts=[]; vSentN=0;
   let finishing=false;
   const startPart=()=>{
@@ -201,11 +201,8 @@ async function vSend(){
   try{
     const base=`${S.name.replace(/[^\p{L}\p{N} _-]/gu,"").trim()||"student"} - ${TEST.id} summary`;
     for(; vSentN<vParts.length; vSentN++){   // resumes from the first unsent part on retry
-      const p=vParts[vSentN], ext=/ogg/.test(p.type)?"ogg":/mp4/.test(p.type)?"m4a":"webm";
       if(vParts.length>1) vSet("wait",`Sending part ${vSentN+1} of ${vParts.length}…`);
-      const fd=new FormData();
-      fd.append("document",p,`${base}${vParts.length>1?` (part ${vSentN+1} of ${vParts.length})`:""}.${ext}`);
-      await tg("sendDocument",fd);
+      await sendAudio(tg,vParts[vSentN],`${base}${vParts.length>1?` (part ${vSentN+1} of ${vParts.length})`:""}`);
     }
     S.voiceSent=true; save(); voiceInit();
   }catch(e){ vSet("bad",`Couldn't send the voice note (${e.message}). Tap Send to try again.`); $("vSend").disabled=false; }

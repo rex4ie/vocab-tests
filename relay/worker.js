@@ -1,6 +1,6 @@
 // Telegram relay: the bot token and chat id live only in Worker secrets (BOT_TOKEN, CHAT_ID).
 const ALLOWED = ["https://rex4ie.github.io", "http://localhost:8765"];
-const METHODS = ["sendMessage", "sendDocument"];
+const METHODS = ["sendMessage", "sendDocument", "sendVoice"];
 
 export default {
   async fetch(req, env) {
@@ -21,6 +21,7 @@ export default {
     const out = new FormData();
     out.set("chat_id", env.CHAT_ID);
     if (method === "sendMessage") out.set("text", String(form.get("text") || "").slice(0, 4096));
+    else if (method === "sendVoice") out.set("voice", form.get("voice"));
     else out.set("document", form.get("document"));
     const tg = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/${method}`, { method: "POST", body: out });
     return new Response(await tg.text(), { status: tg.status, headers: { ...cors, "Content-Type": "application/json" } });

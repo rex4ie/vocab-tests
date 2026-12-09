@@ -51,10 +51,7 @@ async function send(){
   setStatus("wait","Sending…");
   try{
     if(S.sent[i]<1){ await tg("sendMessage",new URLSearchParams({text:`🎙 ${READ.title}\n👤 ${S.name}\n📖 Sentence ${i+1}/${SN.length}:\n${SN[i]}`})); S.sent[i]=1; save(); }
-    const ext=/ogg/.test(blob.type)?"ogg":/mp4/.test(blob.type)?"m4a":"webm";
-    const fd=new FormData();
-    fd.append("document",blob,`${S.name.replace(/[^\p{L}\p{N} _-]/gu,"").trim()||"student"} - sentence ${i+1}.${ext}`);
-    await tg("sendDocument",fd);
+    await sendAudio(tg,blob,`${S.name.replace(/[^\p{L}\p{N} _-]/gu,"").trim()||"student"} - sentence ${i+1}`);
     S.sent[i]=2; blob=null;
     const next=S.sent.findIndex(x=>x<2); if(next>=0) S.cur=next;
     save(); render(); toast("Sent ✓"); scrollTo(0,0);
