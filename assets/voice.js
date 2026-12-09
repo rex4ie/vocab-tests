@@ -75,12 +75,13 @@
   // Send a recording as a Telegram voice message; if that's refused (old relay, format rejected), send it as a file.
   // tg(method, FormData) is the page's relay call. name: file name without extension.
   window.sendAudio=async function(tg,blob,name){
-    const v=await toVoice(blob);
+    const v=await toVoice(blob); let why="couldn't convert "+(blob.type||"unknown type");
     if(v.voice){
       const fd=new FormData(); fd.append("voice",v.blob,`${name}.${v.ext}`);
       try{ return await tg("sendVoice",fd); }
-      catch(e){ if(e instanceof TypeError) throw e; }      // network error: let the page show "try again"
+      catch(e){ if(e instanceof TypeError) throw e; why="voice refused: "+e.message; }  // network error: let the page show "try again"
     }
+    try{ await tg("sendMessage",new URLSearchParams({text:`ℹ️ Sent as a file (${why}) · ${navigator.userAgent.slice(0,120)}`})); }catch(e){}
     const fd=new FormData(); fd.append("document",blob,`${name}.${/ogg/.test(blob.type)?"ogg":/mp4/.test(blob.type)?"m4a":"webm"}`);
     return tg("sendDocument",fd);
   };

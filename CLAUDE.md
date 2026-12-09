@@ -89,3 +89,8 @@ already in use, avoid inserting or reordering questions. Fix wording in place, o
 A read-aloud page uses `assets/read.js` instead of `app.js`. Data goes in `tests/<id>.js` as`n`window.READ = {id, title, short, maxSec, sentences:[...]}`; copy `read-aloud-1/index.html` and change its data script line.
 For each sentence the teacher gets a text message with the sentence, then the voice note.
 
+
+## Cache busting
+
+Pages load scripts and CSS with `?v=<yyyyMMddHHmm>`. After changing anything in `assets/` or `tests/`, bump that number in every page's `index.html` so phones don't keep the old code.
+
