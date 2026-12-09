@@ -83,3 +83,9 @@ Rules:
 
 Edit `tests/<test-id>.js`. Students who already started keep their saved answers by question position, so if a test is
 already in use, avoid inserting or reordering questions. Fix wording in place, or create a new test id instead.
+
+## Read-aloud pages
+
+A read-aloud page uses `assets/read.js` instead of `app.js`. Data goes in `tests/<id>.js` as`n`window.READ = {id, title, short, maxSec, sentences:[...]}`; copy `read-aloud-1/index.html` and change its data script line.
+For each sentence the teacher gets a text message with the sentence, then the voice note.
+
